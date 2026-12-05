@@ -66,16 +66,18 @@ Deliberately not added: React Hook Form (forms here are small), a table library 
 
 ```text
 src/
-  app/(app)/…            routes; layout holds the shell
+  app/(app)/…            routes; layout holds the shell; shared loading, error and not-found
   app/globals.css        tokens and theme
-  components/layout/     AppShell, Sidebar, Topbar, PageHeader, Breadcrumbs
-  components/ui/         Button, Field, Select, Switch, SegmentedControl, Tabs,
-                         Badge, Card, Dialog, Drawer, Tooltip, Toast, Skeleton, EmptyState
-  components/data/       KpiCard, DataTable, FilterBar, ChartCard, StatusBadge
-  components/charts/     DemandForecast, InventoryRisk, Capacity, ScenarioComparison
-  features/<module>/     overview, demand, inventory, production, scenarios,
-                         reports, import, settings, help
-  lib/types/  lib/mock-data/  lib/services/  lib/scenario/  lib/format/  lib/config/
+  components/layout/     app-shell, sidebar, topbar (breadcrumbs, search, notifications, menus), page-header, nav
+  components/ui/         button, fields (input, select, search, switch, segmented), card, badge,
+                         overlay (modal, drawer, popover), toast, states (empty, alert, skeleton)
+  components/data/       kpi-card, data-table, simple-table, chart-card, timeline, job-table, job-flag
+  components/charts/     demand-chart, movement-chart, risk-bar, capacity-bars, grouped-bars, chart-parts
+  features/<module>/     overview, demand, inventory, production, scenarios, reports, import, settings, help
+  lib/types/  lib/mock-data/  lib/services/  lib/scenario/  lib/import/  lib/config/
+  lib/{format,rules,filters,export-csv,store,preferences}.ts
+tests/unit/              domain rules, scenario maths, CSV
+tests/e2e/               routes and widths, not-found, shell, module interactions
 ```
 
 Server components by default; client components only where there is interaction. Pages call typed services; only services read fixtures.
@@ -161,3 +163,15 @@ Every data view covers loading, empty, filtered-empty, error (with retry) and su
 3. Inter for English, Noto Sans Bengali for Bangla.
 4. All specified modules, machine details and Preferences. Help Center included. Unrelated sales pages excluded.
 5. Static frontend with deterministic mock data and documentation is permitted. No backend, database, external integration or real AI/ML before the authorized build phase. The existing GitHub repository is the intended one and stays private unless the submission rules require otherwise.
+
+## 14. Implementation notes (changes from the plan above)
+
+- **Charts:** Recharts draws only the demand and stock-movement time series. Capacity, scenario comparison and report bars are plain HTML with direct value labels.
+- **Dark theme:** the chart accent is `#d97706` in both themes. The neutral "actual / baseline" series is deliberately grey, so the dataviz palette check reports it as below its chroma floor; line style, legend, labels and table views carry the distinction.
+- **Saved scenarios:** only the two sample scenarios are prerendered. Device-saved ones are resolved in the browser. The Scenario Comparison report covers the two samples only.
+- **Report periods** differ by report. A report with one period shows no period control.
+- **Device storage:** `lib/store.ts` and `lib/preferences.ts` read `localStorage` (prefix `probaho:`) with validation. Organization time zone and unit are saved but not applied to figures.
+- **Layout:** sidebar rail and drawer switch at 1025 px and 769 px; the drawer is used at 768 px and below. Below 640 px the inventory table repeats risk status under the SKU name.
+- **States:** loading and error views are shared at route level; empty and filtered-empty states are per view.
+- **Tool-written files:** `next typegen` adjusts `tsconfig.json`, and `next build` writes `AGENTS.md`. Both are Next.js defaults and are left as they are.
+- **Testing:** `npm run check` runs types, lint, unit tests and build; `npm run e2e` needs that build and an installed Google Chrome. Contrast and reduced-motion were checked with a one-off script that is not in the repository.
